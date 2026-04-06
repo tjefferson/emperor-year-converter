@@ -1,29 +1,34 @@
 ---
 name: emperor-year-converter
-description: Convert between Chinese imperial reign years and CE/BCE dates. Covers 790 reign periods from Western Zhou (878 BCE) to Qing Xuantong (1911 CE).
+description: 帝王纪年与公元纪年双向转换，覆盖西周厉王至清宣统共790个年号。Convert between Chinese imperial reign years and CE/BCE dates, 790 reign periods from 878 BCE to 1911 CE.
 user-invocable: true
 metadata: {"openclaw": {"emoji": "📜"}}
 ---
 
-# Emperor Year Converter
+# 帝王纪年转换器 Emperor Year Converter
 
-Convert between Chinese imperial reign years (帝王纪年) and CE/BCE dates (公元纪年).
+帝王纪年（年号）与公元纪年双向转换。
+Convert between Chinese imperial reign years and CE/BCE dates.
 
-## When to use
+## 触发条件 When to use
 
+当用户提到以下内容时使用本 Skill：
 Use this skill when the user mentions any of:
-- A Chinese reign year (e.g. "贞观二年", "康熙六十一年", "洪武元年")
-- Converting an imperial year to CE/BCE
-- What dynasty/emperor was in a given CE year (e.g. "公元1644年是什么朝代")
-- Searching for a reign name or listing a dynasty's reign periods
-- Any historical Chinese date that uses reign year notation
-- Batch converting multiple dates
 
-Do **not** use for: Japanese/Korean/Vietnamese reign years, dates after 1911, or Western calendar conversions.
+- 帝王年号（如"贞观二年"、"康熙六十一年"、"洪武元年"）/ A Chinese reign year
+- 年号转公元 / Converting an imperial year to CE/BCE
+- 公元转年号（如"公元1644年是什么朝代"）/ What dynasty was in a given CE year
+- 搜索年号或列出某朝代年号 / Searching reign names or listing a dynasty's periods
+- 任何使用年号纪年的历史日期 / Any historical Chinese date using reign notation
 
-## Data source
+**不适用于** / Do **not** use for: 日本/韩国/越南年号、1911年之后的日期。Japanese/Korean/Vietnamese reign years, dates after 1911.
 
-The file `emperor_years_data.json` in the skill directory contains 790 reign period records. Each record:
+## 数据来源 Data source
+
+Skill 目录中的 `emperor_years_data.json` 包含 790 条年号记录。
+The file `emperor_years_data.json` contains 790 reign period records.
+
+每条记录格式 / Record format:
 
 ```json
 {
@@ -35,117 +40,111 @@ The file `emperor_years_data.json` in the skill directory contains 790 reign per
 }
 ```
 
-- `start`/`end`: CE year range. Negative = BCE (e.g. -140 = 140 BCE)
-- `reign: "無"` means the emperor had no reign name (use ordinal year instead)
-- CE year 0 does not exist: -1 (1 BCE) is followed by 1 (1 CE)
+- `start`/`end`：公元年范围，负数为公元前（如 -140 = 公元前140年）/ CE year range, negative = BCE
+- `reign: "無"`：该帝王无年号，使用在位第N年 / No reign name, use ordinal year
+- 公元0年不存在：公元前1年的下一年是公元1年 / Year 0 doesn't exist: 1 BCE → 1 CE
 
-To load the data:
+查询数据命令 / Query commands:
 
 ```bash
+# 加载全部数据 / Load all data
 cat emperor_years_data.json | jq .
-```
 
-To query specific records (e.g. all records containing "貞觀" or "贞观"):
-
-```bash
+# 按年号搜索（支持简繁体）/ Search by reign name
 cat emperor_years_data.json | jq '[.[] | select(.reign | test("貞觀|贞观"))]'
-```
 
-To find which reign covers a given CE year (e.g. 645):
-
-```bash
+# 按公元年查询 / Find by CE year
 cat emperor_years_data.json | jq '[.[] | select(.start <= 645 and .end >= 645)]'
 ```
 
-## Conversion logic
+## 转换逻辑 Conversion logic
 
-### Reign year → CE year
+### 年号→公元 Reign year → CE year
 
-1. Find the record where `reign` matches the user's input (support both simplified and traditional Chinese)
-2. Calculate: `ce_year = start + nth_year - 1`
-3. Skip year 0: if the range crosses 0, adjust accordingly
-4. If multiple reigns share the same name (e.g. 貞觀 appears in both Tang and Western Xia), show all matches
+1. 查找 `reign` 匹配的记录（同时匹配简体和繁体）/ Find matching record (simplified & traditional)
+2. 计算 / Calculate：`公元年 = start + 第N年 - 1`
+3. 跳过公元0年：若范围跨越0年需调整 / Skip year 0 if range crosses it
+4. 同名年号全部列出（如貞觀同时出现于唐和西夏）/ Show all matches for shared names
 
-### CE year → Reign year
+### 公元→年号 CE year → Reign year
 
-1. Find all records where `start <= ce_year <= end`
-2. Calculate: `nth_year = ce_year - start + 1` (adjust for year 0 crossing)
-3. Multiple results are expected for transition years (e.g. 1644 = 崇祯17年 = 顺治1年)
+1. 查找所有 `start <= 公元年 <= end` 的记录 / Find all matching records
+2. 计算 / Calculate：`第N年 = 公元年 - start + 1`（跨0年需调整）
+3. 改朝换代年份会有多个结果（如1644年 = 崇祯17年 = 顺治1年）/ Transition years have multiple results
 
-### Simplified ↔ Traditional matching
+### 简繁匹配 Simplified ↔ Traditional
 
-Common mappings for reign names:
-- 贞↔貞, 观↔觀, 宁↔寧, 庆↔慶, 显↔顯, 万↔萬, 历↔曆, 启↔啟, 统↔統, 宪↔憲, 义↔義, 兴↔興, 丰↔豐, 乐↔樂, 圣↔聖
+常见年号用字映射 / Common mappings:
+- 贞↔貞、观↔觀、宁↔寧、庆↔慶、显↔顯、万↔萬、历↔曆、启↔啟、统↔統、宪↔憲、义↔義、兴↔興、丰↔豐、乐↔樂、圣↔聖
 
-Always try both forms when searching.
+搜索时两种形式都要尝试 / Always try both forms.
 
-## Output rules
+## 输出规则 Output rules
 
-### Language
+### 语言 Language
 
-Output in the user's language. If the user writes in English, respond in English. Chinese users get Chinese output.
+使用用户的语言输出。中文用户用中文，英文用户用英文。
+Output in the user's language. Chinese → Chinese, English → English.
 
-### Default output (single query)
+### 单次查询 Single query
 
+年号→公元 / Reign → CE:
 ```
 ✅ 唐 · 太宗 · 贞观 2年 → 公元628年
    年号跨度: 公元627年~公元649年（共23年）
 ```
 
-For CE → reign:
-
+公元→年号 / CE → Reign:
 ```
 📅 公元1644年 对应：
    明 · 思宗 · 崇祯 17年
    清 · 世祖 · 顺治 1年
 ```
 
-### BCE formatting
+### 公元前格式 BCE formatting
 
-- Positive number → 公元N年 / N CE
-- Negative number → 公元前N年 / N BCE
+- 正数 → 公元N年 / N CE
+- 负数 → 公元前N年 / N BCE
 
-### Search results
+### 搜索结果 Search results
 
-When the user searches a keyword, show matching records grouped by dynasty:
-
+按朝代分组展示 / Group by dynasty:
 ```
-【唐 唐】
+【唐】
   太宗 · 贞观  公元627年~公元649年（23年）
-【西夏 西夏】
+【西夏】
   崇宗 · 贞观  公元1101年~公元1113年（13年）
 ```
 
-### Multiple matches with errors
+### 多结果处理 Multiple matches
 
-If a query matches multiple reigns but the year number exceeds some of them, show successful matches first, then summarize failures:
-
+成功结果优先展示，超出范围的折叠显示 / Show successes first, fold errors:
 ```
 ✅ 清 · 宣宗 · 道光 28年 → 公元1848年
 （另有 N 个含「光」的年号因年份超出范围未显示）
 ```
 
-### Natural language understanding
+### 自然语言理解 Natural language
 
-The user may ask in natural language. Examples:
+用户可能用自然语言提问 / Users may ask naturally:
 
-| User says | Action |
-|-----------|--------|
-| "贞观二年是哪年" | Reign → CE: 贞观, year 2 |
-| "公元645年是什么朝代" | CE → Reign: 645 |
-| "鸦片战争那年对应什么年号" | Use historical knowledge: 1840 → CE → Reign |
-| "康熙在位多少年" | Search 康熙, report total_years |
-| "列出明朝所有年号" | Filter by dynasty containing "明" |
-| "乾隆最后一年是哪年" | Search 乾隆, use end year |
+| 用户说 User says | 处理方式 Action |
+|-----------------|----------------|
+| "贞观二年是哪年" / "What year is Zhenguan 2" | 年号→公元：贞观, 第2年 |
+| "公元645年是什么朝代" / "What dynasty in 645 CE" | 公元→年号：645 |
+| "鸦片战争那年对应什么年号" / "Opium War year in reign" | 结合历史知识：1840 → 公元→年号 |
+| "康熙在位多少年" / "How long did Kangxi reign" | 搜索康熙，返回总年数 |
+| "列出明朝所有年号" / "List all Ming dynasty reigns" | 按朝代筛选含"明"的记录 |
+| "乾隆最后一年是哪年" / "Last year of Qianlong" | 搜索乾隆，使用 end 年份 |
 
-Feel free to add brief historical context when it enhances the answer.
+可以适当补充简短的历史背景 / Feel free to add brief historical context.
 
-## Error handling
+## 错误处理 Error handling
 
-| Situation | Action |
-|-----------|--------|
-| Reign not found | Suggest similar names or prompt user to search |
-| Year out of range | Show the valid range for that reign |
-| Year 0 | Explain that year 0 doesn't exist (1 BCE → 1 CE) |
-| Ambiguous input | Show all possible matches, let user clarify |
-| Date before 878 BCE or after 1911 | Explain data coverage limit |
+| 情况 Situation | 处理 Action |
+|---------------|------------|
+| 年号未找到 Reign not found | 建议相似年号或提示搜索 / Suggest similar names |
+| 年份超出范围 Year out of range | 显示该年号的有效范围 / Show valid range |
+| 公元0年 Year 0 | 说明公元0年不存在 / Explain year 0 doesn't exist |
+| 输入模糊 Ambiguous input | 列出所有可能匹配，让用户选择 / Show all matches |
+| 超出数据范围 Out of data range | 说明覆盖范围：公元前878年~公元1911年 / Explain coverage: 878 BCE – 1911 CE |

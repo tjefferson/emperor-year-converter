@@ -490,13 +490,13 @@ def interactive_mode():
     print("═══════════════════════════════════════════")
     print()
     print("  命令说明:")
-    print("    年号 [年数]     帝王纪年→公元  如: 贞观 2")
-    print("    公元 数字       公元→帝王纪年  如: 公元 645")
-    print("    公元前 数字     公元前→帝王    如: 公元前 221")
-    print("    搜索 关键词     搜索年号       如: 搜索 乾隆")
-    print("    朝代 关键词     列出朝代年号   如: 朝代 唐")
-    print("    批量 文件路径   批量转换       如: 批量 input.txt")
-    print("    q/退出          退出程序")
+    print("    <年号> [N]              年号→公元       贞观 2")
+    print("    公元/ad <N>             公元→年号       ad 645")
+    print("    公元前/bce <N>          公元前→年号     bce 221")
+    print("    搜索/search <词>        搜索            search 乾隆")
+    print("    朝代/list <词>          列出朝代年号    list 唐")
+    print("    批量/batch <文件> [输出] 批量转换        batch input.txt")
+    print("    q/quit/退出             退出程序")
     print()
 
     while True:
@@ -515,8 +515,8 @@ def interactive_mode():
 
         parts = line.split()
 
-        # 公元前 → 帝王纪年
-        if parts[0] == "公元前" and len(parts) >= 2:
+        # 公元前 / bce → 帝王纪年
+        if parts[0] in ("公元前", "bce") and len(parts) >= 2:
             try:
                 year = -abs(int(parts[1]))
                 results = ad_to_reign(year)
@@ -526,8 +526,8 @@ def interactive_mode():
             print()
             continue
 
-        # 公元 → 帝王纪年
-        if parts[0] == "公元" and len(parts) >= 2:
+        # 公元 / ad → 帝王纪年
+        if parts[0] in ("公元", "ad") and len(parts) >= 2:
             try:
                 year = int(parts[1])
                 results = ad_to_reign(year)
@@ -548,7 +548,7 @@ def interactive_mode():
             continue
 
         # 列出朝代
-        if parts[0] in ("朝代", "dynasty", "列出"):
+        if parts[0] in ("朝代", "list", "dynasty", "列出"):
             if len(parts) >= 2:
                 results = list_dynasty(parts[1])
                 print_search_results(results, parts[1])
@@ -564,7 +564,7 @@ def interactive_mode():
                 output_path = parts[2] if len(parts) >= 3 else None
                 batch_convert(input_path, output_path)
             else:
-                print("  用法: 批量 输入文件 [输出文件]")
+                print("  用法: batch <输入文件> [输出文件]")
             print()
             continue
 
